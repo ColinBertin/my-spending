@@ -187,7 +187,7 @@ export function isAccruedExpenseTransaction(transaction: Transaction) {
   }
 
   const normalizedTitle = transaction.title.trim().toLowerCase();
-  return ACCRUED_EXPENSE_TITLE_KEYWORDS.some((keyword) =>
-    normalizedTitle.includes(keyword),
-  );
+
+  const words = new Set(normalizedTitle.split(/[^a-z0-9]+/));
+  return ACCRUED_EXPENSE_TITLE_KEYWORDS.some((keyword) => words.has(keyword));
 }
