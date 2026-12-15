@@ -47,7 +47,7 @@ async function getAuthorizedTransaction(transactionId: string, userId: string) {
 
   const { data: membership, error: membershipError } = await supabase
     .from("account_members")
-    .select("account_id, accounts(currency")
+    .select("account_id, accounts(currency)")
     .eq("account_id", transaction.account_id)
     .eq("user_id", userId)
     .maybeSingle();
@@ -70,7 +70,11 @@ async function getAuthorizedTransaction(transactionId: string, userId: string) {
     };
   }
 
-  return { supabase, transaction };
+  const account = Array.isArray(membership.accounts)
+    ? membership.accounts[0]
+    : membership.accounts;
+
+  return { supabase, transaction, accountCurrency: account?.currency };
 }
 
 async function getCategoryForUser(categoryId: string, userId: string) {
@@ -183,12 +187,20 @@ export async function PATCH(req: Request, context: RouteContext) {
     return authorized.error;
   }
 
+  const { supabase, accountCurrency } = authorized;
+
+  if (accountCurrency !== normalizedCurrency) {
+    return NextResponse.json(
+      { error: `currency must be ${accountCurrency}` },
+      { status: 400 },
+    );
+  }
+
   const categoryResult = await getCategoryForUser(category_id.trim(), user.id);
   if ("error" in categoryResult) {
     return categoryResult.error;
   }
 
-  const { supabase } = authorized;
   const { category } = categoryResult;
 
   const { error } = await supabase
