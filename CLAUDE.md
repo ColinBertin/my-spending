@@ -53,6 +53,7 @@ Middleware (`middleware.ts` → `utils/supabase/middleware.ts`) redirects unauth
 - `account_members` — join table granting users access to accounts (many-to-many).
 - `categories` — per-user (`user_id`), optional `type` of `normal` | `professional`, carries denormalized icon/color.
 - `transactions` — belongs to one `account`, `created_by` one user, `type` is `income` | `expense`. Category fields (`category_name`, `category_icon`, `category_icon_pack`, `category_color`) are denormalized onto the transaction at write time rather than joined at read time — when a category is edited, existing transactions keep their old snapshot.
+- A transaction's `currency` must equal its account's. The transaction routes check it, and the composite foreign key `transactions_account_currency_fkey` (`(account_id, currency)` → `accounts(id, currency)`) enforces it. Keep it as the only foreign key from `transactions` to `accounts`: a second one makes PostgREST embeds such as `account:accounts(name)` in `app/(routes)/page.tsx` ambiguous, and the query fails.
 - All user references point to `auth.users` (Supabase Auth) directly — the standalone `public.users` table exists but auth linkage was migrated away from it (see the `link_users_to_auth` / `switch_user_refs_to_auth` migrations); don't reintroduce `public.users.id` as a foreign key for new features.
 
 ### Ledger generation
