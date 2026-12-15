@@ -109,7 +109,7 @@ describe("CreateTransaction", () => {
       <CreateTransaction
         accountId="acc-1"
         accountName="Main Account"
-        accountCurrency="eur"
+        accountCurrency="EUR"
         categories={categories}
       />,
     );
