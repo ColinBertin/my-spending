@@ -47,7 +47,7 @@ async function getAuthorizedTransaction(transactionId: string, userId: string) {
 
   const { data: membership, error: membershipError } = await supabase
     .from("account_members")
-    .select("account_id")
+    .select("account_id, accounts(currency")
     .eq("account_id", transaction.account_id)
     .eq("user_id", userId)
     .maybeSingle();
