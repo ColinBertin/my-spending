@@ -354,7 +354,7 @@ export async function POST(req: Request) {
 
   const { data: membership, error: membershipError } = await supabase
     .from("account_members")
-    .select("account_id")
+    .select("account_id, accounts(currency)")
     .eq("account_id", account_id.trim())
     .eq("user_id", user.id)
     .maybeSingle();
@@ -370,6 +370,17 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: "You do not have access to this account" },
       { status: 403 },
+    );
+  }
+
+  const account = Array.isArray(membership.accounts)
+    ? membership.accounts[0]
+    : membership.accounts;
+
+  if (account?.currency !== normalizedCurrency) {
+    return NextResponse.json(
+      { error: `currency must be ${account?.currency}` },
+      { status: 400 },
     );
   }
 
