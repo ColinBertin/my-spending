@@ -6,8 +6,8 @@ import { CURRENCIES } from "@/app/(routes)/accounts/_components/currency-picker"
 
 type AmountFieldProps = {
   register: UseFormRegister<Transaction>;
-  /** Symbol of the currently selected currency, shown before the amount. */
   currencySymbol: string;
+  accountCurrency?: string;
   error?: string;
   className?: string;
 };
@@ -15,6 +15,7 @@ type AmountFieldProps = {
 export default function AmountField({
   register,
   currencySymbol,
+  accountCurrency,
   error,
   className,
 }: AmountFieldProps) {
@@ -25,14 +26,19 @@ export default function AmountField({
         <span aria-hidden>·</span>
         <select
           aria-label="Currency"
-          className="cursor-pointer rounded-sm bg-transparent font-mono tracking-widest text-ink-muted uppercase outline-none hover:text-ink focus-visible:outline-1 focus-visible:outline-ink"
+          disabled={!!accountCurrency}
+          className="cursor-pointer rounded-sm bg-transparent font-mono tracking-widest text-ink-muted uppercase outline-none hover:text-ink focus-visible:outline-1 focus-visible:outline-ink disabled:cursor-default disabled:appearance-none disabled:hover:text-ink-muted"
           {...register("currency", { required: "Currency is required" })}
         >
-          {CURRENCIES.map((currency) => (
-            <option key={currency.code} value={currency.code}>
-              {currency.code}
-            </option>
-          ))}
+          {accountCurrency ? (
+            <option value={accountCurrency}>{accountCurrency}</option>
+          ) : (
+            CURRENCIES.map((currency) => (
+              <option key={currency.code} value={currency.code}>
+                {currency.code}
+              </option>
+            ))
+          )}
         </select>
       </div>
       <div

@@ -156,6 +156,7 @@ export default function CreateTransaction({
           <AmountField
             register={register}
             currencySymbol={currencySymbol}
+            accountCurrency={accountCurrency}
             error={errors.amount?.message}
           />
 

@@ -22,7 +22,9 @@ Run a single test file: `npx vitest run path/to/file.test.ts`. Run tests matchin
 
 Pre-commit (via husky + lint-staged) auto-formats staged files, then runs `type-check` and `eslint` on changed TS/TSX files — expect these to run on every commit.
 
-CI (`.github/workflows/ci.yml`) runs on every push to any branch: lint, type-check, tests and a production build (Supabase URL and publishable key come from GitHub repository variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Migrations aren't checked in CI. There is no CD — `supabase db push` and the app deploy are manual, and migrations must be pushed before the code that depends on them is deployed.
+CI (`.github/workflows/ci.yml`) runs on every push to any branch: lint, type-check, tests and a production build (Supabase URL and publishable key come from GitHub repository variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). A separate `migrations` job applies every migration and the seed to a fresh local database, then runs `supabase db lint`. It doesn't see production data, so a migration that existing rows violate can still fail in CD.
+
+CD (`.github/workflows/cd.yml`) runs after a successful CI run on `main` (it triggers on the workflow named `CI`, so it depends on the CI workflow having that name): it builds the app, applies migrations to the production Supabase project via `supabase db push`, deploys the build to Vercel without production traffic (`--skip-domain`), smoke-tests `/login`, then promotes that deployment. Each step runs only if the previous one succeeded, and only the latest `main` commit is deployed. Keep the build before the migrations so a failed build leaves the database untouched. Vercel's Git auto-deploy for `main` is disabled in `vercel.json` so the workflow controls this order (preview deploys for other branches stay on). Because migrations go live just before the new code, they must stay backward-compatible with the previous app version, which also keeps serving if the smoke test fails.
 
 ## Architecture
 
@@ -45,7 +47,7 @@ Because RLS filters writes, order dependent operations carefully: e.g. deleting 
 
 Authorization-failure status codes matter here: return **404** (not 403) when a user lacks access to a resource that could otherwise reveal existence via ID enumeration (see `getAuthorizedAccount` in `app/api/accounts/[id]/route.ts`); 403 is used only where enumeration isn't a concern (e.g. `app/api/transactions/route.ts` membership checks). Match existing behavior per-route rather than picking one convention globally.
 
-Middleware (`middleware.ts` → `utils/supabase/middleware.ts`) redirects unauthenticated users to `/login` for all routes except `/login` and `/signup`. It supports a `NEXT_PUBLIC_USE_MOCK=true` bypass that skips Supabase entirely — check this flag if auth-related middleware behaves unexpectedly.
+Proxy (`proxy.ts` → `utils/supabase/middleware.ts`) redirects unauthenticated users to `/login` for all routes except `/login` and `/signup`. It supports a `NEXT_PUBLIC_USE_MOCK=true` bypass that skips Supabase entirely — check this flag if auth-related proxy code behaves unexpectedly.
 
 ### Data model (see `supabase/migrations/`)
 
@@ -53,6 +55,7 @@ Middleware (`middleware.ts` → `utils/supabase/middleware.ts`) redirects unauth
 - `account_members` — join table granting users access to accounts (many-to-many).
 - `categories` — per-user (`user_id`), optional `type` of `normal` | `professional`, carries denormalized icon/color.
 - `transactions` — belongs to one `account`, `created_by` one user, `type` is `income` | `expense`. Category fields (`category_name`, `category_icon`, `category_icon_pack`, `category_color`) are denormalized onto the transaction at write time rather than joined at read time — when a category is edited, existing transactions keep their old snapshot.
+- A transaction's `currency` must equal its account's. The transaction routes check it, and the composite foreign key `transactions_account_currency_fkey` (`(account_id, currency)` → `accounts(id, currency)`) enforces it. Keep it as the only foreign key from `transactions` to `accounts`: a second one makes PostgREST embeds such as `account:accounts(name)` in `app/(routes)/page.tsx` ambiguous, and the query fails.
 - All user references point to `auth.users` (Supabase Auth) directly — the standalone `public.users` table exists but auth linkage was migrated away from it (see the `link_users_to_auth` / `switch_user_refs_to_auth` migrations); don't reintroduce `public.users.id` as a foreign key for new features.
 
 ### Ledger generation

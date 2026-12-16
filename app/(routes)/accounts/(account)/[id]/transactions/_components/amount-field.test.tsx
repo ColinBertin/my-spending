@@ -16,11 +16,13 @@ function Harness({
   onSubmit,
   error,
   currencySymbol = "¥",
+  accountCurrency,
 }: {
   defaultValues?: Partial<Transaction>;
   onSubmit: (values: Transaction) => void;
   error?: string;
   currencySymbol?: string;
+  accountCurrency?: string;
 }) {
   const { register, handleSubmit } = useForm<Transaction>({ defaultValues });
   return (
@@ -28,6 +30,7 @@ function Harness({
       <AmountField
         register={register}
         currencySymbol={currencySymbol}
+        accountCurrency={accountCurrency}
         error={error}
       />
       <button type="submit">submit</button>
@@ -82,6 +85,43 @@ describe("AmountField", () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       amount: "1250",
       currency: "USD",
+    });
+  });
+
+  it("locks the currency to the account currency", () => {
+    render(
+      <Harness
+        defaultValues={{ currency: "EUR" }}
+        onSubmit={vi.fn()}
+        accountCurrency="EUR"
+      />,
+    );
+
+    const select = screen.getByLabelText("Currency") as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect([...select.options].map((o) => o.value)).toEqual(["EUR"]);
+    expect(select.value).toBe("EUR");
+  });
+
+  it("still submits the currency when it is locked", async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        defaultValues={{ currency: "EUR" }}
+        onSubmit={onSubmit}
+        accountCurrency="EUR"
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Amount"), {
+      target: { value: "1250" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      amount: "1250",
+      currency: "EUR",
     });
   });
 
