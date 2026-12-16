@@ -22,7 +22,9 @@ Run a single test file: `npx vitest run path/to/file.test.ts`. Run tests matchin
 
 Pre-commit (via husky + lint-staged) auto-formats staged files, then runs `type-check` and `eslint` on changed TS/TSX files — expect these to run on every commit.
 
-CI (`.github/workflows/ci.yml`) runs on every push to any branch: lint, type-check, tests and a production build (Supabase URL and publishable key come from GitHub repository variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Migrations aren't checked in CI. There is no CD — `supabase db push` and the app deploy are manual, and migrations must be pushed before the code that depends on them is deployed.
+CI (`.github/workflows/ci.yml`) runs on every push to any branch: lint, type-check, tests and a production build (Supabase URL and publishable key come from GitHub repository variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). A separate `migrations` job applies every migration and the seed to a fresh local database, then runs `supabase db lint`. It doesn't see production data, so a migration that existing rows violate can still fail in CD.
+
+CD (`.github/workflows/cd.yml`) runs after a successful CI run on `main` (it triggers on the workflow named `CI`, so it depends on the CI workflow having that name): it builds the app, applies migrations to the production Supabase project via `supabase db push`, deploys the build to Vercel without production traffic (`--skip-domain`), smoke-tests `/login`, then promotes that deployment. Each step runs only if the previous one succeeded, and only the latest `main` commit is deployed. Keep the build before the migrations so a failed build leaves the database untouched. Vercel's Git auto-deploy for `main` is disabled in `vercel.json` so the workflow controls this order (preview deploys for other branches stay on). Because migrations go live just before the new code, they must stay backward-compatible with the previous app version, which also keeps serving if the smoke test fails.
 
 ## Architecture
 
