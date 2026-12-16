@@ -100,3 +100,11 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           URL: ${{ steps.deploy.outputs.url }}
         run: npx --yes vercel@64.0.2 promote "$URL" --yes --token="$VERCEL_TOKEN"
+
+      - name: Verify production
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --retry 5 --retry-delay 3 "$URL/login")
+          echo "production /login returned $status"
+          test "$status" = "200"

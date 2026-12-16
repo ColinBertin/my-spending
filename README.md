@@ -67,7 +67,7 @@ npm run type-check
 
 ## Deployment
 
-After a merge to `main`, once CI passes, the CD workflow (`.github/workflows/cd.yml`) builds the app, pushes Supabase migrations to production, deploys to Vercel without production traffic, checks that `/login` responds, and then promotes the deployment to production. Vercel's Git auto-deploy for `main` is disabled in `vercel.json`, so migrations always land before the code that depends on them.
+After a merge to `main`, once CI passes, the CD workflow (`.github/workflows/cd.yml`) builds the app, pushes Supabase migrations to production, deploys to Vercel without production traffic, checks that `/login` responds, and then promotes the deployment to production and checks `/login` again on the production domain. Vercel's Git auto-deploy for `main` is disabled in `vercel.json`, so migrations always land before the code that depends on them.
 
 The CD workflow triggers on the workflow named `CI`, so it depends on the CI workflow keeping that name.
 
@@ -81,6 +81,10 @@ Required GitHub Actions secrets (ideally on the `production` environment, restri
 - `VERCEL_TOKEN` — Vercel → Account Settings → Tokens
 - `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` — from `.vercel/project.json` after running `vercel link`
 - `VERCEL_AUTOMATION_BYPASS_SECRET` — Vercel project → Settings → Deployment Protection → Protection Bypass for Automation (only needed if Deployment Protection is on)
+
+Required GitHub Actions variable:
+
+- `PRODUCTION_URL` — production domain with `https://` and no trailing slash
 
 ### Rolling back
 
