@@ -202,14 +202,19 @@ export default function CreateTransaction({
             <span aria-hidden>·</span>
             <select
               aria-label="Currency"
-              className="cursor-pointer rounded-[4px] bg-transparent font-mono tracking-[0.14em] text-[#5C5952] uppercase outline-none hover:text-[#17161A] focus-visible:outline-1 focus-visible:outline-[#17161A]"
+              disabled={!!accountCurrency}
+              className="cursor-pointer rounded-[4px] bg-transparent font-mono tracking-[0.14em] text-[#5C5952] uppercase outline-none hover:text-[#17161A] focus-visible:outline-1 focus-visible:outline-[#17161A] disabled:cursor-default disabled:hover:text-[#5C5952] disabled:appearance-none"
               {...register("currency", { required: "Currency is required" })}
             >
-              {CURRENCIES.map((currency) => (
-                <option key={currency.code} value={currency.code}>
-                  {currency.code}
-                </option>
-              ))}
+              {accountCurrency ? (
+                <option value={accountCurrency}>{accountCurrency}</option>
+              ) : (
+                CURRENCIES.map((currency) => (
+                  <option key={currency.code} value={currency.code}>
+                    {currency.code}
+                  </option>
+                ))
+              )}
             </select>
           </div>
           <div

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Navbar from "./Navbar";
 
 vi.mock("next/image", () => ({
-  default: ({ alt }: { alt?: string }) => <img alt={alt ?? ""} />,
+  default: () => null,
 }));
 
 vi.mock("next/link", () => ({

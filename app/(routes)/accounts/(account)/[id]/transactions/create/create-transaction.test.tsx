@@ -109,7 +109,7 @@ describe("CreateTransaction", () => {
       <CreateTransaction
         accountId="acc-1"
         accountName="Main Account"
-        accountCurrency="eur"
+        accountCurrency="EUR"
         categories={categories}
       />,
     );
@@ -144,6 +144,21 @@ describe("CreateTransaction", () => {
     expect(addAnother).toContain('type="submit"');
     expect(addAnother).toContain('value="add-another"');
     expect(cancel).toContain('type="button"');
+  });
+
+  it("locks the currency select to the account currency", () => {
+    const html = renderToStaticMarkup(
+      <CreateTransaction
+        accountId="acc-1"
+        accountCurrency="EUR"
+        categories={categories}
+      />,
+    );
+    const [, attributes, options] =
+      html.match(/<select([^>]*)>(.*?)<\/select>/) ?? [];
+
+    expect(attributes).toContain('disabled=""');
+    expect(options).toBe('<option value="EUR">EUR</option>');
   });
 
   it("prompts to create a category when there are none", () => {
