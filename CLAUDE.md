@@ -47,7 +47,7 @@ Because RLS filters writes, order dependent operations carefully: e.g. deleting 
 
 Authorization-failure status codes matter here: return **404** (not 403) when a user lacks access to a resource that could otherwise reveal existence via ID enumeration (see `getAuthorizedAccount` in `app/api/accounts/[id]/route.ts`); 403 is used only where enumeration isn't a concern (e.g. `app/api/transactions/route.ts` membership checks). Match existing behavior per-route rather than picking one convention globally.
 
-Middleware (`middleware.ts` → `utils/supabase/middleware.ts`) redirects unauthenticated users to `/login` for all routes except `/login` and `/signup`. It supports a `NEXT_PUBLIC_USE_MOCK=true` bypass that skips Supabase entirely — check this flag if auth-related middleware behaves unexpectedly.
+Proxy (`proxy.ts` → `utils/supabase/middleware.ts`) redirects unauthenticated users to `/login` for all routes except `/login` and `/signup`. It supports a `NEXT_PUBLIC_USE_MOCK=true` bypass that skips Supabase entirely — check this flag if auth-related proxy code behaves unexpectedly.
 
 ### Data model (see `supabase/migrations/`)
 
