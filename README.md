@@ -67,17 +67,25 @@ npm run type-check
 
 ## Deployment
 
-After a merge to `main`, once CI passes, the CD workflow (`.github/workflows/cd.yml`) pushes Supabase migrations to production and then deploys the app to Vercel production. Vercel's Git auto-deploy for `main` is disabled in `vercel.json`, so migrations always land before the code that depends on them.
+After a merge to `main`, once CI passes, the CD workflow (`.github/workflows/cd.yml`) builds the app, pushes Supabase migrations to production, deploys to Vercel without production traffic, checks that `/login` responds, and then promotes the deployment to production. Vercel's Git auto-deploy for `main` is disabled in `vercel.json`, so migrations always land before the code that depends on them.
 
 The CD workflow triggers on the workflow named `CI`, so it depends on the CI workflow keeping that name.
 
-Required GitHub Actions secrets:
+Only the latest commit on `main` is deployed; re-running an older CI run fails the CD workflow on purpose.
+
+Required GitHub Actions secrets (ideally on the `production` environment, restricted to `main`):
 
 - `SUPABASE_ACCESS_TOKEN` — Supabase dashboard → Account → Access Tokens
 - `SUPABASE_DB_PASSWORD` — production database password
 - `SUPABASE_PROJECT_REF` — production project ref
 - `VERCEL_TOKEN` — Vercel → Account Settings → Tokens
 - `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` — from `.vercel/project.json` after running `vercel link`
+- `VERCEL_AUTOMATION_BYPASS_SECRET` — Vercel project → Settings → Deployment Protection → Protection Bypass for Automation (only needed if Deployment Protection is on)
+
+### Rolling back
+
+- App: run `vercel rollback`, or promote an earlier deployment from the Vercel dashboard. After a rollback, check that the next CD run's promotion went live.
+- Database: an app rollback does not undo migrations. Fix the schema with a new forward migration.
 
 ## What This App Does
 
